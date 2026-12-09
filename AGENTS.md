@@ -23,11 +23,17 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
-## Navigation & Routing
+## This project
 
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
+- Spec and milestones: `HANDOFF.md`. iOS-only, portrait-only, needs a physical iPhone (no camera or true-north attitude in the simulator).
+- Single full-screen camera view with overlays and sheets. No Expo Router; navigation is not needed.
+- Camera stack is **VisionCamera v5** (Nitro): `<SkiaCamera>` from `react-native-vision-camera-skia`, with `react-native-worklets` + Reanimated 4 for worklets and shared values. Not v4's `useSkiaFrameProcessor` / `react-native-worklets-core`.
+- Inside `SkiaCamera`'s `render()`, the paint shader sees raw buffer coordinates; `src/camera/shader.ts` maps them to portrait output via the canvas transform.
+- Draw the frame with `canvas.drawRect(..., paint)`, never `drawImage(frameTexture, 0, 0, paint)`: Skia ignores the paint's shader in `drawImage` (VisionCamera's own example is wrong here).
+- Pass JS → frame-worklet values with `createSynchronizable` from `react-native-worklets`, not Reanimated shared values: `onFrame` runs on VisionCamera's own runtime.
+- Node 24 (`.nvmrc`). `npm test` (Jest, `jest-expo/ios`) and `npm run typecheck`.
+- Orientation: local Expo module `modules/field-motion` (Swift, CoreMotion `.xTrueNorthZVertical`). Frame math lives in `src/math/` as pure `'worklet'` functions with unit tests. Whether `CMAttitude.rotationMatrix` is ref→device (`R`) or its transpose (`RT`) is detected at runtime by matching reference "up" to measured gravity; don't hard-code it from docs.
+- Native changes (Swift, new native deps) need `npx expo run:ios --device`; JS changes hot-reload.
 
 ## Building with EAS
 

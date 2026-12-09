@@ -1,25 +1,31 @@
 {
   "expo": {
-    "name": "birdbrain",
+    "name": "Magnetic Vision",
     "slug": "birdbrain",
-    "version": "1.0.0",
+    "version": "0.1.0",
+    "platforms": [
+      "ios"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
-      "supportsTablet": true
-    },
-    "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+      "bundleIdentifier": "com.liebchen.birdbrain",
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Shows the camera view with the magnetic field overlay.",
+        "NSMotionUsageDescription": "Used to know which way the phone is pointing."
       },
-      "predictiveBackGestureEnabled": false
+      "appleTeamId": "89KSYS23ZR"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    }
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Used to compute the magnetic field at your location and to reference true north."
+        }
+      ]
+    ]
   }
 }
