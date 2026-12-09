@@ -7,29 +7,17 @@ import {
 import { StyleSheet, Text, View } from 'react-native'
 import { useCameraDevice } from 'react-native-vision-camera'
 import { SkiaCamera } from 'react-native-vision-camera-skia'
-import type { FixedSynchronizable } from 'react-native-worklets'
 import { fieldEffect } from './shader'
+import type { ShaderParams } from './shaderParams'
 
 const paint = Skia.Paint()
 
 type Props = {
   isActive: boolean
-  /**
-   * 1 = draw the orientation test pattern, 0 = pass-through.
-   * A Synchronizable (not a Reanimated SharedValue) because onFrame runs on
-   * VisionCamera's own worklet runtime, not the UI runtime.
-   */
-  debugPattern: FixedSynchronizable<number>
-  /** Written from the frame thread: upright camera image size in px (for projecting markers). */
-  imageSize: ImageSizeSync
+  params: ShaderParams
 }
 
-export type ImageSizeSync = {
-  width: FixedSynchronizable<number>
-  height: FixedSynchronizable<number>
-}
-
-export function MagneticCamera({ isActive, debugPattern, imageSize }: Props) {
+export function MagneticCamera({ isActive, params }: Props) {
   // Pin to the main wide lens: auto lens switching would change the FOV.
   const device = useCameraDevice('back', { physicalDevices: ['wide-angle'] })
 
@@ -47,6 +35,8 @@ export function MagneticCamera({ isActive, debugPattern, imageSize }: Props) {
       device={device}
       isActive={isActive}
       constraints={[{ fps: 30 }]}
+      // Screen-sized buffers: cheaper per-frame CPU copy and fewer pixels to shade.
+      enablePreviewSizedOutputBuffers
       onFrame={(frame, render) => {
         'worklet'
         render(({ canvas, frameTexture }) => {
@@ -56,8 +46,14 @@ export function MagneticCamera({ isActive, debugPattern, imageSize }: Props) {
             frame.orientation === 'left' || frame.orientation === 'right'
           const outW = isLandscape ? frame.height : frame.width
           const outH = isLandscape ? frame.width : frame.height
-          if (imageSize.width.getDirty() !== outW) imageSize.width.setDirty(outW)
-          if (imageSize.height.getDirty() !== outH) imageSize.height.setDirty(outH)
+          if (params.imageWidth.getDirty() !== outW) params.imageWidth.setDirty(outW)
+          if (params.imageHeight.getDirty() !== outH) params.imageHeight.setDirty(outH)
+
+          const tanV = Math.tan((params.vFovDeg.getDirty() * Math.PI) / 360)
+          const enabled =
+            params.fieldValid.getDirty() > 0.5 && params.compare.getDirty() < 0.5
+              ? 1
+              : 0
 
           const imageShader = frameTexture.makeShaderOptions(
             TileMode.Clamp,
@@ -65,15 +61,21 @@ export function MagneticCamera({ isActive, debugPattern, imageSize }: Props) {
             FilterMode.Linear,
             MipmapMode.None,
           )
-          const shader = fieldEffect.makeShaderWithChildren(
-            [
-              m[0], m[1], m[2], // toOutX
-              m[3], m[4], m[5], // toOutY
-              outW, outH, // outSize
-              debugPattern.getDirty(), // debugPattern
-            ],
-            [imageShader],
-          )
+          // Order must match FRAME_UNIFORMS in shaderSource.ts, followed by
+          // the effect values in EFFECT_UNIFORMS order.
+          const uniforms = [
+            m[0], m[1], m[2], // toOutX
+            m[3], m[4], m[5], // toOutY
+            outW, outH, // outSize
+            params.bx.getDirty(), params.by.getDirty(), params.bz.getDirty(), // fieldCam
+            (tanV * outW) / outH, tanV, // tanHalfFov
+            (Date.now() % 100000) / 1000, // time, s
+            enabled,
+            params.debugPattern.getDirty(),
+          ]
+          const fx = params.effects
+          for (let i = 0; i < fx.length; i++) uniforms.push(fx[i].getDirty())
+          const shader = fieldEffect.makeShaderWithChildren(uniforms, [imageShader])
           paint.setShader(shader)
           // Not drawImage(): Skia ignores a paint's shader there unless the
           // image is alpha-only. Fill the frame's rect (in buffer coords; the

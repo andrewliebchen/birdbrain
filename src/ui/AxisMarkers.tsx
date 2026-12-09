@@ -6,7 +6,7 @@ import Animated, {
   useSharedValue,
 } from 'react-native-reanimated'
 import FieldMotion from '../../modules/field-motion'
-import type { ImageSizeSync } from '../camera/MagneticCamera'
+import type { ShaderParams } from '../camera/shaderParams'
 import type { FieldModel } from '../field/wmm'
 import {
   edgeIndicator,
@@ -53,7 +53,7 @@ function updateMarker(m: Marker, vCam: Vec3, vp: Viewport) {
 type Props = {
   field: FieldModel | null
   vFovDeg: number
-  imageSize: ImageSizeSync
+  params: ShaderParams
   enabled: boolean
 }
 
@@ -63,21 +63,23 @@ type Props = {
  * motion sample and pushed to the UI thread as shared values, so React does
  * not re-render per sample.
  */
-export function AxisMarkers({ field, vFovDeg, imageSize, enabled }: Props) {
+export function AxisMarkers({ field, vFovDeg, params, enabled }: Props) {
   const { width, height } = useWindowDimensions()
   const pole = useMarker()
   const equator = useMarker()
 
   // Latest inputs, read from the motion listener without resubscribing.
   const inputs = useRef({ field, vFovDeg, width, height })
-  inputs.current = { field, vFovDeg, width, height }
+  useEffect(() => {
+    inputs.current = { field, vFovDeg, width, height }
+  }, [field, vFovDeg, width, height])
 
   useEffect(() => {
     if (!enabled) return
     const sub = FieldMotion.addListener('onMotion', (e) => {
       const { field: f, vFovDeg: fov, width: w, height: h } = inputs.current
-      const imgW = imageSize.width.getDirty()
-      const imgH = imageSize.height.getDirty()
+      const imgW = params.imageWidth.getDirty()
+      const imgH = params.imageHeight.getDirty()
       if (f == null || imgW <= 0 || imgH <= 0) {
         pole.mode.set(0)
         equator.mode.set(0)
@@ -92,7 +94,7 @@ export function AxisMarkers({ field, vFovDeg, imageSize, enabled }: Props) {
       updateMarker(equator, [-poleCam[0], -poleCam[1], -poleCam[2]], vp)
     })
     return () => sub.remove()
-  }, [enabled, imageSize, pole, equator])
+  }, [enabled, params, pole, equator])
 
   return (
     <View pointerEvents="none" style={StyleSheet.absoluteFill}>

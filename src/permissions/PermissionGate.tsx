@@ -43,7 +43,7 @@ export function PermissionGate({
     <View style={styles.container}>
       <Text style={styles.title}>Magnetic Vision</Text>
       <Text style={styles.body}>
-        This app overlays a guess at how migratory birds might sense Earth's
+        This app overlays a guess at how migratory birds might sense Earth&apos;s
         magnetic field. It needs the camera to show the view, and your location
         to work out the field where you are and which way is true north.
       </Text>
