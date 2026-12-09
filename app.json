@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Magnetic Vision",
+    "name": "Birdseye",
     "slug": "birdbrain",
     "version": "0.1.0",
     "platforms": [
@@ -11,6 +11,11 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.liebchen.birdbrain",
+      "icon": {
+        "light": "./assets/icon.png",
+        "dark": "./assets/icon-dark.png",
+        "tinted": "./assets/icon-tinted.png"
+      },
       "supportsTablet": false,
       "requireFullScreen": true,
       "infoPlist": {
