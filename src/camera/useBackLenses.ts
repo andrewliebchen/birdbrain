@@ -1,4 +1,6 @@
-import { type CameraDevice, useCameraDevice } from 'react-native-vision-camera'
+import { useMemo } from 'react'
+import { type CameraDevice, useCameraDevices } from 'react-native-vision-camera'
+import { pickBackLenses } from './lensFov'
 
 /**
  * The back camera's physical 1× (wide) and 0.5× (ultra-wide) lenses. Each is
@@ -9,9 +11,6 @@ export function useBackLenses(): {
   wide: CameraDevice | undefined
   ultra: CameraDevice | undefined
 } {
-  const wide = useCameraDevice('back', { physicalDevices: ['wide-angle'] })
-  // The filter ranks devices, so it falls back to another lens on phones
-  // without an ultra-wide: check the type.
-  const u = useCameraDevice('back', { physicalDevices: ['ultra-wide-angle'] })
-  return { wide, ultra: u?.type === 'ultra-wide-angle' ? u : undefined }
+  const devices = useCameraDevices()
+  return useMemo(() => pickBackLenses(devices), [devices])
 }

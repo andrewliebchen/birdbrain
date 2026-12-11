@@ -27,7 +27,7 @@ const isLayer = (t: Tab): t is LayerId => t !== 'field' && t !== 'lens'
 
 const LABELS: Record<Tab, string> = {
   field: 'Field',
-  lens: 'Lens',
+  lens: 'Calibrate',
   saturation: 'Saturation',
   contrast: 'Contrast',
   tint: 'Tint',
@@ -161,8 +161,8 @@ function LensCalibration({
   return (
     <>
       <Text style={styles.note}>
-        Pan slowly: the markers should stay pinned to distant scenery. If they
-        slide, adjust this lens’s field of view.
+        This doesn’t zoom. It tells the effect how wide the current lens sees.
+        Pan slowly: if the markers slide against distant scenery, adjust it.
       </Text>
       <Row
         label={lens === 'wide' ? 'FOV 1×' : 'FOV 0.5×'}
