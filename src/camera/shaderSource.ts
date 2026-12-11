@@ -89,6 +89,16 @@ half4 main(float2 xy) {
     float3 target = h * (l / max(dot(h, LUMA), 0.05));
     rgb = mix(rgb, target, tintAmount * a);
   }
+  if (violetOn > 0.5) {                     // violet-cone guess: purple push + darken
+    // Needs blue-green light: short minus long wavelengths, so sky and white
+    // pass while yellow and red light don't.
+    float sw = rgb.b + 0.5 * (rgb.g - rgb.r);
+    float k = a * mix(1.0, smoothstep(0.05, 0.4, sw), violetGate);
+    float l = dot(rgb, LUMA);
+    // Scales with luminance; clamped so a bright blue sky shows the added red.
+    rgb = min(rgb + hueColor(violetHue) * (0.6 * violetAmount * k * (0.2 + l)), 1.0);
+    rgb *= 1.0 - 0.6 * violetDarken * k;
+  }
   if (veilOn > 0.5) {                       // −1 darker … +1 lighter
     rgb = veil < 0.0
       ? rgb * (1.0 + 0.7 * veil * a)

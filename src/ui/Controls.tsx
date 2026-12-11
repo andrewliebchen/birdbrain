@@ -2,26 +2,56 @@ import Slider from '@react-native-community/slider'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import type { EffectSettings, LayerId } from '../camera/effects'
+import type { Lens } from '../camera/lensFov'
+
+/** Per-lens FOV calibration and the orientation test pattern (HANDOFF §7). */
+export type Calibration = {
+  lens: Lens
+  vFovDeg: number
+  onVFov: (deg: number) => void
+  /** Present when this lens's FOV was set by hand and can go back to its default. */
+  onResetVFov?: () => void
+  patternOn: boolean
+  onPattern: (on: boolean) => void
+}
 
 type Props = {
   settings: EffectSettings
   onChange: (next: EffectSettings) => void
+  calibration: Calibration
 }
 
-type Tab = 'field' | LayerId
+type Tab = 'field' | 'lens' | LayerId
+
+const isLayer = (t: Tab): t is LayerId => t !== 'field' && t !== 'lens'
 
 const LABELS: Record<Tab, string> = {
   field: 'Field',
+  lens: 'Lens',
   saturation: 'Saturation',
   contrast: 'Contrast',
   tint: 'Tint',
+  violet: 'Violet',
   veil: 'Veil',
   shimmer: 'Shimmer',
   contours: 'Contours',
 }
 
 /** Display order of the chips (shader order is LAYER_ORDER). */
-const TABS: Tab[] = ['field', 'tint', 'contrast', 'shimmer', 'saturation', 'veil', 'contours']
+const TABS: Tab[] = [
+  'field',
+  'violet',
+  'tint',
+  'contrast',
+  'shimmer',
+  'saturation',
+  'veil',
+  'contours',
+  'lens',
+]
+
+/** Slider range for vertical FOV, by lens. */
+const FOV_RANGE: Record<Lens, [number, number]> = { wide: [45, 85], ultra: [80, 125] }
 
 const pct = (v: number) => `${Math.round(v * 100)}`
 const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`
@@ -30,8 +60,8 @@ const signed = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}`
  * Compact layer controls: one chip per layer (dot = on), and the selected
  * layer's switch and sliders below.
  */
-export function Controls({ settings, onChange }: Props) {
-  const [tab, setTab] = useState<Tab>('tint')
+export function Controls({ settings, onChange, calibration }: Props) {
+  const [tab, setTab] = useState<Tab>('violet')
 
   const setLayer = <K extends LayerId>(id: K, patch: Partial<EffectSettings[K]>) =>
     onChange({ ...settings, [id]: { ...settings[id], ...patch } })
@@ -45,7 +75,7 @@ export function Controls({ settings, onChange }: Props) {
       >
         {TABS.map((t) => {
           const active = t === tab
-          const on = t === 'field' || settings[t].on
+          const on = !isLayer(t) || settings[t].on
           return (
             <Pressable
               key={t}
@@ -53,7 +83,7 @@ export function Controls({ settings, onChange }: Props) {
               style={[styles.pill, active && styles.pillActive]}
               hitSlop={4}
             >
-              {t !== 'field' && (
+              {isLayer(t) && (
                 <View
                   style={[
                     styles.dot,
@@ -77,7 +107,9 @@ export function Controls({ settings, onChange }: Props) {
         })}
       </ScrollView>
 
-      {tab === 'field' ? (
+      {tab === 'lens' ? (
+        <LensCalibration {...calibration} />
+      ) : tab === 'field' ? (
         <>
           <Row
             label="Strength"
@@ -114,6 +146,49 @@ export function Controls({ settings, onChange }: Props) {
         </>
       )}
     </View>
+  )
+}
+
+function LensCalibration({
+  lens,
+  vFovDeg,
+  onVFov,
+  onResetVFov,
+  patternOn,
+  onPattern,
+}: Calibration) {
+  const [min, max] = FOV_RANGE[lens]
+  return (
+    <>
+      <Text style={styles.note}>
+        Pan slowly: the markers should stay pinned to distant scenery. If they
+        slide, adjust this lens’s field of view.
+      </Text>
+      <Row
+        label={lens === 'wide' ? 'FOV 1×' : 'FOV 0.5×'}
+        value={vFovDeg}
+        min={min}
+        max={max}
+        step={0.5}
+        display={`${vFovDeg.toFixed(1)}°`}
+        onChange={onVFov}
+      />
+      <View style={styles.header}>
+        <Text style={styles.headerText}>Test pattern</Text>
+        {onResetVFov != null && (
+          <Pressable onPress={onResetVFov} hitSlop={8}>
+            <Text style={styles.reset}>Reset FOV</Text>
+          </Pressable>
+        )}
+        <Switch
+          value={patternOn}
+          onValueChange={onPattern}
+          trackColor={{ true: '#08c', false: undefined }}
+          thumbColor="#fff"
+          style={styles.switch}
+        />
+      </View>
+    </>
   )
 }
 
@@ -169,6 +244,45 @@ function LayerSliders({
             max={1}
             display={pct(s.tint.amount)}
             onChange={(amount) => setLayer('tint', { amount })}
+          />
+        </>
+      )
+    case 'violet':
+      return (
+        <>
+          <Row
+            label="Hue"
+            value={s.violet.hue}
+            min={240}
+            max={330}
+            step={1}
+            display={`${Math.round(s.violet.hue)}°`}
+            color={`hsl(${Math.round(s.violet.hue)}, 90%, 65%)`}
+            onChange={(hue) => setLayer('violet', { hue })}
+          />
+          <Row
+            label="Amount"
+            value={s.violet.amount}
+            min={0}
+            max={1}
+            display={pct(s.violet.amount)}
+            onChange={(amount) => setLayer('violet', { amount })}
+          />
+          <Row
+            label="Darken"
+            value={s.violet.darken}
+            min={0}
+            max={1}
+            display={pct(s.violet.darken)}
+            onChange={(darken) => setLayer('violet', { darken })}
+          />
+          <Row
+            label="Blue light"
+            value={s.violet.gate}
+            min={0}
+            max={1}
+            display={pct(s.violet.gate)}
+            onChange={(gate) => setLayer('violet', { gate })}
           />
         </>
       )
@@ -327,6 +441,7 @@ const styles = StyleSheet.create({
   headerText: { color: 'rgba(255,255,255,0.75)', fontSize: 13 },
   switch: { transform: [{ scale: 0.75 }] },
   note: { color: 'rgba(255,255,255,0.6)', fontSize: 12, paddingHorizontal: 4 },
+  reset: { color: '#7cf', fontSize: 13, marginLeft: 'auto', marginRight: 8 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   label: { color: 'rgba(255,255,255,0.75)', fontSize: 13, width: 84 },
   slider: { flex: 1, height: 30 },

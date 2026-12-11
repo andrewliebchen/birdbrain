@@ -4,8 +4,8 @@ import {
   Skia,
   TileMode,
 } from '@shopify/react-native-skia'
-import { StyleSheet, Text, View } from 'react-native'
-import { useCameraDevice } from 'react-native-vision-camera'
+import { StyleSheet } from 'react-native'
+import type { CameraDevice } from 'react-native-vision-camera'
 import { SkiaCamera } from 'react-native-vision-camera-skia'
 import { fieldEffect } from './shader'
 import type { ShaderParams } from './shaderParams'
@@ -13,22 +13,13 @@ import type { ShaderParams } from './shaderParams'
 const paint = Skia.Paint()
 
 type Props = {
+  /** A single physical lens (see useBackLenses); params.vFovDeg must match it. */
+  device: CameraDevice
   isActive: boolean
   params: ShaderParams
 }
 
-export function MagneticCamera({ isActive, params }: Props) {
-  // Pin to the main wide lens: auto lens switching would change the FOV.
-  const device = useCameraDevice('back', { physicalDevices: ['wide-angle'] })
-
-  if (device == null) {
-    return (
-      <View style={styles.center}>
-        <Text style={styles.text}>No back wide-angle camera found.</Text>
-      </View>
-    )
-  }
-
+export function MagneticCamera({ device, isActive, params }: Props) {
   return (
     <SkiaCamera
       style={StyleSheet.absoluteFill}
@@ -90,8 +81,3 @@ export function MagneticCamera({ isActive, params }: Props) {
     />
   )
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  text: { color: '#fff' },
-})

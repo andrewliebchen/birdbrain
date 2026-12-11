@@ -12,6 +12,17 @@ export type EffectSettings = {
   contrast: { on: boolean; amount: number } // −1 flat … +1 punchy
   saturation: { on: boolean; amount: number } // −1 grey … +1 vivid
   tint: { on: boolean; hue: number; amount: number } // hue 0..360°, amount 0..1
+  /**
+   * Violet-cone guess: a red-leaning purple push plus darkening, gated on
+   * blue-green light (field orientation fails under yellow/red light).
+   */
+  violet: {
+    on: boolean
+    hue: number // 240..330°; ~295 adds red, which shows against blue sky
+    amount: number // 0..1 purple push
+    darken: number // 0..1
+    gate: number // 0 any light … 1 only blue-green light
+  }
   veil: { on: boolean; amount: number } // −1 darker … +1 lighter
   shimmer: {
     on: boolean
@@ -30,18 +41,20 @@ export const LAYER_ORDER: LayerId[] = [
   'saturation',
   'contrast',
   'tint',
+  'violet',
   'veil',
   'shimmer',
   'contours',
 ]
 
-/** Defaults: a little tint, contrast and shimmer. */
+/** Defaults: violet, a little contrast and shimmer. */
 export const DEFAULT_EFFECTS: EffectSettings = {
   strength: 0.7,
   focus: 4,
   contrast: { on: true, amount: 0.35 },
   saturation: { on: false, amount: -0.5 },
-  tint: { on: true, hue: 265, amount: 0.3 },
+  tint: { on: false, hue: 265, amount: 0.3 },
+  violet: { on: true, hue: 295, amount: 0.5, darken: 0.3, gate: 0.6 },
   veil: { on: false, amount: -0.4 },
   shimmer: { on: true, amount: 0.3, grain: 2, speed: 0.5, color: 0.2 },
   contours: { on: false, opacity: 0.7, spacing: 10 },
@@ -62,6 +75,11 @@ export const EFFECT_UNIFORMS = [
   'tintOn',
   'tintHue',
   'tintAmount',
+  'violetOn',
+  'violetHue',
+  'violetAmount',
+  'violetDarken',
+  'violetGate',
   'veilOn',
   'veil',
   'shimmerOn',
@@ -90,6 +108,11 @@ export function packEffects(s: EffectSettings): number[] {
     tintOn: b(s.tint.on),
     tintHue: s.tint.hue,
     tintAmount: s.tint.amount,
+    violetOn: b(s.violet.on),
+    violetHue: s.violet.hue,
+    violetAmount: s.violet.amount,
+    violetDarken: s.violet.darken,
+    violetGate: s.violet.gate,
     veilOn: b(s.veil.on),
     veil: s.veil.amount,
     shimmerOn: b(s.shimmer.on),

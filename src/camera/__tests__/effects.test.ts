@@ -29,11 +29,16 @@ describe('shader uniform layout', () => {
     const p = packEffects({
       ...DEFAULT_EFFECTS,
       tint: { on: true, hue: 123, amount: 0.25 },
+      violet: { on: false, hue: 300, amount: 0.4, darken: 0.2, gate: 0.9 },
       shimmer: { on: false, amount: 0.9, grain: 4, speed: 0.1, color: 1 },
     })
     const at = (n: (typeof EFFECT_UNIFORMS)[number]) => p[EFFECT_UNIFORMS.indexOf(n)]
     expect(at('tintHue')).toBe(123)
     expect(at('tintAmount')).toBe(0.25)
+    expect(at('violetOn')).toBe(0)
+    expect(at('violetHue')).toBe(300)
+    expect(at('violetDarken')).toBe(0.2)
+    expect(at('violetGate')).toBe(0.9)
     expect(at('shimmerOn')).toBe(0)
     expect(at('shimmerGrain')).toBe(4)
   })
